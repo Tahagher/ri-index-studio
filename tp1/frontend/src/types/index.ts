@@ -3,6 +3,7 @@
 
 export type ModelId = 'bow' | 'f' | 'tf' | 'tfidf'
 export type StructureId = 'doc_term_matrix' | 'term_doc_matrix' | 'inverted_index'
+export type SimilarityId = 'cosine' | 'inner_product' | 'boolean'
 export type StepId = 'tag_cleaning' | 'normalize' | 'stopwords' | 'stem' | 'lemmatize'
 export type SaveFormat = 'json' | 'text' | 'binary'
 export type DatasetId = 'csv' | 'xml'
@@ -10,6 +11,7 @@ export type Role = 'admin' | 'user'
 
 export const MODEL_IDS: ModelId[] = ['bow', 'f', 'tf', 'tfidf']
 export const STRUCTURE_IDS: StructureId[] = ['doc_term_matrix', 'term_doc_matrix', 'inverted_index']
+export const SIMILARITY_IDS: SimilarityId[] = ['cosine', 'inner_product', 'boolean']
 
 /** GET /api/config (no login needed) */
 export interface AppConfig {
@@ -99,6 +101,30 @@ export interface UserDownloadRequest extends UserRunRequest {
   format: SaveFormat
 }
 
+/** POST /api/user/search */
+export interface UserSearchRequest {
+  query: string
+  n_documents: number
+}
+export interface SearchResultItem {
+  rank: number
+  doc_id: number
+  title: string
+  preview: string
+  score: number
+}
+export interface UserSearchResponse {
+  results: SearchResultItem[]
+  total_matches: number
+  returned_count: number
+  execution_time_ms: number
+  query_tokens: string[]
+  similarity: SimilarityId
+  search_model: ModelId
+  search_structure: StructureId
+  top_k: number
+}
+
 /** One line of the indexing stream. */
 export type IndexingEvent =
   | { type: 'progress'; model: ModelId; structure: StructureId; percent: number }
@@ -140,6 +166,10 @@ export interface PublishRequest {
   dataset: DatasetId
   pipeline: StepId[]
   max_documents_for_users: number
+  search_structure: StructureId
+  search_model: ModelId
+  similarity: SimilarityId
+  top_k: number
 }
 export interface PublishedSettings extends PublishRequest {
   /** ISO date. null = the default settings, never published. */

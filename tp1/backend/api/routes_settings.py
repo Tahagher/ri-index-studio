@@ -15,12 +15,19 @@ DEFAULT_SETTINGS = {
     "dataset": "csv",
     "pipeline": ["normalize", "stopwords", "stem"],
     "max_documents_for_users": 500,
+    "search_structure": "inverted_index",
+    "search_model": "tfidf",
+    "similarity": "cosine",
+    "top_k": 10,
     "published_at": None,
 }
 
 
 def get_published():
-    return store.get("published_settings") or DEFAULT_SETTINGS
+    saved = store.get("published_settings")
+    if not saved:
+        return DEFAULT_SETTINGS
+    return {**DEFAULT_SETTINGS, **saved}
 
 
 @router.get("/config", response_model=AppConfig)

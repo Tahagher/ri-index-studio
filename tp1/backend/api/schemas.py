@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 StepId = Literal["tag_cleaning", "normalize", "stopwords", "stem", "lemmatize"]
 ModelId = Literal["bow", "f", "tf", "tfidf"]
 StructureId = Literal["doc_term_matrix", "term_doc_matrix", "inverted_index"]
+SimilarityId = Literal["cosine", "inner_product", "boolean"]
 SaveFormat = Literal["json", "text", "binary"]
 DatasetId = Literal["csv", "xml"]
 Role = Literal["admin", "user"]
@@ -129,6 +130,10 @@ class PublishRequest(BaseModel):
     dataset: DatasetId
     pipeline: list[StepId]
     max_documents_for_users: int = Field(ge=1)
+    search_structure: StructureId = "inverted_index"
+    search_model: ModelId = "tfidf"
+    similarity: SimilarityId = "cosine"
+    top_k: int = Field(default=10, ge=1, le=100)
 
 
 class PublishedSettings(PublishRequest):
@@ -142,3 +147,29 @@ class UserRunRequest(BaseModel):
 
 class UserDownloadRequest(UserRunRequest):
     format: SaveFormat
+
+
+# POST /api/user/search
+class UserSearchRequest(BaseModel):
+    query: str = Field(min_length=1)
+    n_documents: int = Field(ge=1)
+
+
+class SearchResultItem(BaseModel):
+    rank: int
+    doc_id: int
+    title: str
+    preview: str
+    score: float
+
+
+class UserSearchResponse(BaseModel):
+    results: list[SearchResultItem]
+    total_matches: int
+    returned_count: int
+    execution_time_ms: float
+    query_tokens: list[str]
+    similarity: SimilarityId
+    search_model: ModelId
+    search_structure: StructureId
+    top_k: int

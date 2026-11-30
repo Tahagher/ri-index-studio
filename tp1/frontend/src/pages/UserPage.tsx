@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { CheckCircle2, Download, Layers, Loader2, Play, RotateCcw, SlidersHorizontal } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
-import { downloadUserIndexes, runUserIndexing } from '../api'
+import { CheckCircle2, Clock, Download, FileText, Hash, Layers, Loader2, Play, RotateCcw, Search, SlidersHorizontal } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { downloadUserIndexes, runUserIndexing, searchUserDocuments } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { ModelCard } from '../components/indexing/ModelCard'
 import { ProgressBar } from '../components/indexing/ProgressBar'
@@ -34,8 +34,11 @@ export function UserPage() {
   const indexing = useIndexing()
   const [format, setFormat] = useState<SaveFormat>('json')
   const [ranWith, setRanWith] = useState<number | null>(null)
+  const [query, setQuery] = useState('')
   const download = useAction((f: SaveFormat) => downloadUserIndexes({ n_documents: ranWith!, format: f }))
+  const search = useAction((q: string) => searchUserDocuments({ query: q, n_documents: counter.count }))
   const inputId = useId()
+  const searchInputId = useId()
   const resultsRef = useRef<HTMLDivElement>(null)
 
   const settings = published.settings
@@ -57,6 +60,13 @@ export function UserPage() {
     setRanWith(counter.count)
     download.reset()
     void indexing.start((onEvent) => runUserIndexing({ n_documents: counter.count }, onEvent))
+  }
+
+  const handleSearch = (e: FormEvent) => {
+    e.preventDefault()
+    const trimmed = query.trim()
+    if (!trimmed || settings === null) return
+    void search.run(trimmed)
   }
 
   // Bring the results into view when they arrive.
@@ -154,7 +164,15 @@ export function UserPage() {
             {published.error ? (
               <ErrorNotice title={u.settingsError} message={published.error} onRetry={() => void published.reload()} />
             ) : settings ? (
-              <SettingsSummary dataset={settings.dataset} pipeline={settings.pipeline} maxDocuments={settings.max_documents_for_users} />
+              <SettingsSummary
+                dataset={settings.dataset}
+                pipeline={settings.pipeline}
+                searchStructure={settings.search_structure}
+                searchModel={settings.search_model}
+                similarity={settings.similarity}
+                topK={settings.top_k}
+                maxDocuments={settings.max_documents_for_users}
+              />
             ) : (
               <div className="flex flex-col gap-3" aria-busy aria-label={u.settingsLoading}>
                 <Skeleton className="h-4 w-1/2" />
@@ -163,6 +181,131 @@ export function UserPage() {
               </div>
             )}
           </aside>
+        </section>
+
+        {/* Search with admin-selected similarity measure */}
+        <section className="rounded-xl2 border border-line p-5 shadow-card sm:p-7" aria-labelledby="search-title">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="search-title" className="flex items-center gap-2 text-[20px] font-semibold tracking-tight">
+              <Search size={19} className="text-blue" aria-hidden />
+              {u.searchTitle}
+            </h2>
+            {settings && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="rounded-full border border-blue/40 bg-blue-soft px-2.5 py-0.5 font-medium text-blue-strong">
+                  {t.similarities[settings.similarity].name}
+                </span>
+                <span className="rounded-full border border-line bg-wash px-2.5 py-0.5 font-medium text-muted">
+                  {t.models[settings.search_model].name}
+                </span>
+                <span className="rounded-full border border-line bg-wash px-2.5 py-0.5 font-medium text-muted">
+                  {t.structures[settings.search_structure].short}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <form onSubmit={handleSearch} className="mt-4 flex flex-col gap-3 sm:flex-row">
+            <label htmlFor={searchInputId} className="sr-only">
+              {u.searchTitle}
+            </label>
+            <input
+              id={searchInputId}
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={u.searchPlaceholder}
+              disabled={settings === null || search.status === 'working'}
+              className="min-w-0 flex-1 rounded-xl border border-line bg-paper px-4 py-2.5 text-[15px] outline-none transition-colors placeholder:text-faint hover:border-faint focus:border-blue focus:ring-4 focus:ring-blue/15"
+            />
+            <Button
+              type="submit"
+              variant="key"
+              disabled={settings === null || search.status === 'working' || query.trim().length === 0}
+              icon={search.status === 'working' ? <Loader2 size={17} className="animate-spin" aria-hidden /> : <Search size={17} aria-hidden />}
+              className="sm:!px-6"
+            >
+              {search.status === 'working' ? u.searching : u.searchButton}
+            </Button>
+          </form>
+
+          {settings?.similarity === 'boolean' && (
+            <p className="mt-2.5 text-xs text-muted">{u.searchBooleanHint}</p>
+          )}
+
+          {search.status === 'error' && (
+            <div className="mt-5">
+              <ErrorNotice title={u.searchErrorTitle} message={search.error ?? ''} onRetry={() => void search.run(query.trim())} />
+            </div>
+          )}
+
+          {search.status === 'done' && search.result && (
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-6 space-y-5">
+              {/* Stats bar: Nb résultats + temps d'exec + query tokens */}
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-line bg-wash px-4 py-3">
+                  <p className="flex items-center gap-1.5 text-xs text-muted">
+                    <Hash size={13} className="text-blue" aria-hidden /> {u.statsResults}
+                  </p>
+                  <p className="num mt-1 text-xl font-semibold">
+                    {search.result.returned_count}
+                    <span className="ml-2 text-xs font-normal text-muted">({u.statsMatches(search.result.total_matches)})</span>
+                  </p>
+                </div>
+                <div className="rounded-xl border border-line bg-wash px-4 py-3">
+                  <p className="flex items-center gap-1.5 text-xs text-muted">
+                    <Clock size={13} className="text-blue" aria-hidden /> {u.statsTime}
+                  </p>
+                  <p className="num mt-1 text-xl font-semibold">{search.result.execution_time_ms} ms</p>
+                </div>
+                <div className="rounded-xl border border-line bg-wash px-4 py-3">
+                  <p className="text-xs text-muted">{u.statsTokens}</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {search.result.query_tokens.length > 0 ? (
+                      search.result.query_tokens.map((tok, i) => (
+                        <span key={`${tok}-${i}`} className="rounded-md border border-blue/30 bg-paper px-1.5 py-0.5 font-mono text-xs text-blue-strong">
+                          {tok}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-xs text-muted">—</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Ranked results */}
+              {search.result.results.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-line p-6 text-center">
+                  <p className="text-sm font-medium">{u.noResultsTitle}</p>
+                  <p className="mt-1 text-xs text-muted">{u.noResultsBody}</p>
+                </div>
+              ) : (
+                <ul className="divide-y divide-line rounded-xl border border-line">
+                  {search.result.results.map((item) => (
+                    <li key={item.doc_id} className="p-4 transition-colors hover:bg-wash/60">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className="num grid h-6 min-w-6 place-items-center rounded-md bg-blue-soft px-1.5 text-xs font-semibold text-blue-strong">
+                            #{item.rank}
+                          </span>
+                          <span className="flex items-center gap-1 text-xs text-muted">
+                            <FileText size={13} aria-hidden />
+                            <span className="num">ID {item.doc_id}</span>
+                          </span>
+                          <h3 className="truncate text-sm font-semibold">{item.title || `Document #${item.doc_id}`}</h3>
+                        </div>
+                        <span className="num rounded-full border border-blue/40 bg-blue-soft px-2.5 py-0.5 text-xs font-semibold text-blue-strong">
+                          {search.result?.similarity === 'boolean' ? u.matchLabel : `${u.scoreLabel}: ${item.score.toFixed(4)}`}
+                        </span>
+                      </div>
+                      {item.preview && <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted">{item.preview}</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </motion.div>
+          )}
         </section>
 
         {/* Progress, then results */}

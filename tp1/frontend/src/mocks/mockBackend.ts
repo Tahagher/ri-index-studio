@@ -17,6 +17,8 @@ import type {
   SaveFormat,
   SaveResponse,
   StepId,
+  UserSearchRequest,
+  UserSearchResponse,
 } from '../types'
 import { MODEL_IDS, STRUCTURE_IDS } from '../types'
 import { TOTAL_DOCUMENTS, fakeDocument, fakeDocuments } from './documents'
@@ -29,6 +31,10 @@ let published: PublishedSettings = {
   dataset: 'csv',
   pipeline: ['normalize', 'stopwords', 'stem'],
   max_documents_for_users: 500,
+  search_structure: 'inverted_index',
+  search_model: 'tfidf',
+  similarity: 'cosine',
+  top_k: 10,
   published_at: null,
 }
 
@@ -130,4 +136,30 @@ export async function publish(request: PublishRequest): Promise<PublishedSetting
   await wait(700)
   published = { ...request, published_at: new Date().toISOString() }
   return published
+}
+
+export async function searchDocuments(request: UserSearchRequest): Promise<UserSearchResponse> {
+  await wait(250)
+  const docs = fakeDocuments(Math.min(request.n_documents, 20))
+  const terms = request.query.toLowerCase().split(/\s+/).filter(Boolean)
+  const results = docs
+    .slice(0, Math.min(published.top_k, docs.length))
+    .map((d, i) => ({
+      rank: i + 1,
+      doc_id: d.id,
+      title: d.title,
+      preview: d.preview,
+      score: published.similarity === 'boolean' ? 1 : Number((0.92 - i * 0.08).toFixed(4)),
+    }))
+  return {
+    results,
+    total_matches: results.length,
+    returned_count: results.length,
+    execution_time_ms: 4.2,
+    query_tokens: terms,
+    similarity: published.similarity,
+    search_model: published.search_model,
+    search_structure: published.search_structure,
+    top_k: published.top_k,
+  }
 }

@@ -1,15 +1,19 @@
 import { ArrowRight } from 'lucide-react'
 import { t } from '../../i18n'
-import type { DatasetId, StepId } from '../../types'
+import type { DatasetId, ModelId, SimilarityId, StepId, StructureId } from '../../types'
 
 interface Props {
   dataset: DatasetId
   pipeline: StepId[]
+  searchStructure: StructureId
+  searchModel: ModelId
+  similarity: SimilarityId
+  topK: number
   maxDocuments?: number
 }
 
-/** Read-only view of a set of settings: dataset, steps in order, limit. Used by the Publish step and the user page. */
-export function SettingsSummary({ dataset, pipeline, maxDocuments }: Props) {
+/** Read-only view of a set of settings: dataset, steps in order, search config, limit. Used by Publish and UserPage. */
+export function SettingsSummary({ dataset, pipeline, searchStructure, searchModel, similarity, topK, maxDocuments }: Props) {
   const p = t.publish
   return (
     <dl className="grid gap-4 text-sm">
@@ -36,6 +40,26 @@ export function SettingsSummary({ dataset, pipeline, maxDocuments }: Props) {
             </ol>
           )}
         </dd>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-1">
+          <dt className="text-[13px] text-muted">{p.searchStructure}</dt>
+          <dd className="font-medium">{t.structures[searchStructure].name}</dd>
+        </div>
+        <div className="grid gap-1">
+          <dt className="text-[13px] text-muted">{p.searchModel}</dt>
+          <dd className="font-medium">{t.models[searchModel].name}</dd>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-1">
+          <dt className="text-[13px] text-muted">{p.similarity}</dt>
+          <dd className="font-medium">{t.similarities[similarity].name}</dd>
+        </div>
+        <div className="grid gap-1">
+          <dt className="text-[13px] text-muted">{p.topK}</dt>
+          <dd className="num font-medium">{p.topKValue(topK)}</dd>
+        </div>
       </div>
       {maxDocuments !== undefined && (
         <div className="grid gap-1">

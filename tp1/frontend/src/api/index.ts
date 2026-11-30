@@ -20,6 +20,8 @@ import type {
   SaveResponse,
   UserDownloadRequest,
   UserRunRequest,
+  UserSearchRequest,
+  UserSearchResponse,
 } from '../types'
 
 /** Single switch: true = fake data from src/mocks, false = real backend. Set it in .env */
@@ -153,3 +155,6 @@ export const runUserIndexing = (body: UserRunRequest, onEvent: (event: IndexingE
 
 export const downloadUserIndexes = (body: UserDownloadRequest): Promise<string> =>
   USE_MOCKS ? mock.downloadFile(body.format) : download('/user/download', body)
+
+export const searchUserDocuments = (body: UserSearchRequest): Promise<UserSearchResponse> =>
+  USE_MOCKS ? mock.searchDocuments(body) : post('/user/search', body)

@@ -1,5 +1,5 @@
 // All UI text lives here. To add French later: copy this file to fr.ts and switch it in i18n/index.ts.
-import type { DatasetId, ModelId, SaveFormat, StepId, StructureId } from '../types'
+import type { DatasetId, ModelId, SaveFormat, SimilarityId, StepId, StructureId } from '../types'
 
 const n = (value: number) => value.toLocaleString('en-US')
 
@@ -197,6 +197,12 @@ export const en = {
     inverted_index: { name: 'Inverted index', short: 'Inverted' },
   } satisfies Record<StructureId, { name: string; short: string }>,
 
+  similarities: {
+    cosine: { name: 'Cosine', short: 'Cosine', hint: 'Angle between document and query vectors' },
+    inner_product: { name: 'Inner Product (P.I)', short: 'P.I', hint: 'Dot product of document and query weights' },
+    boolean: { name: 'Boolean Logic', short: 'Boolean', hint: 'Exact match with AND, OR, NOT operators' },
+  } satisfies Record<SimilarityId, { name: string; short: string; hint: string }>,
+
   metrics: {
     title: 'Metrics',
     description: 'How large the vocabulary is, and how much memory each index uses.',
@@ -270,18 +276,38 @@ export const en = {
     pipeline: 'Pipeline',
     limit: 'Limit',
     limitValue: (count: number) => `${n(count)} documents`,
+    searchStructure: 'Data structure',
+    searchModel: 'Index model',
+    similarity: 'Similarity measure',
+    topK: 'Results returned (Top-K)',
+    topKHint: 'How many top-ranked documents to return per query (1 to 100).',
+    topKValue: (k: number) => `Top ${n(k)} results`,
   },
 
   user: {
     greeting: (name: string) => `Hello, ${name}`,
-    title: 'Index the Reuters news',
-    subtitle: 'Choose how many articles to index, then run. You get twelve indexes and their memory report.',
+    title: 'Index & Search Reuters news',
+    subtitle: 'Search the indexed articles using the similarity measure and configuration published by your admin, or build & download the 12 indexes.',
     settingsTitle: 'Settings chosen by your admin',
     settingsLoading: 'Loading the settings…',
     settingsError: 'Could not load the settings',
     countLabel: 'How many documents?',
     countHint: (max: number) => `From 10 to ${n(max)}.`,
     adminLimit: (max: number) => `Your admin allows up to ${n(max)} documents.`,
+    searchTitle: 'Search documents',
+    searchPlaceholder: 'Enter your search query…',
+    searchBooleanHint: 'Boolean mode active: use AND, OR, NOT and parentheses (e.g. coffee AND NOT sugar).',
+    searchButton: 'Search',
+    searching: 'Searching…',
+    searchErrorTitle: 'Search failed',
+    statsResults: 'Results returned',
+    statsMatches: (total: number) => `${n(total)} total matching`,
+    statsTime: 'Execution time',
+    statsTokens: 'Query terms',
+    noResultsTitle: 'No matching documents',
+    noResultsBody: 'Try different keywords or increase the number of documents.',
+    scoreLabel: 'Score',
+    matchLabel: 'Match',
     run: 'Run indexing',
     runAgain: 'Run again',
     running: 'Indexing…',
