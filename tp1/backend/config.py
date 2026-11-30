@@ -22,7 +22,10 @@ def read_env_file(path):
             if line == "" or line.startswith("#") or "=" not in line:
                 continue
             key, value = line.split("=", 1)
-            values[key.strip()] = value.strip()
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
+                value = value[1:-1]
+            values[key.strip()] = value
     return values
 
 
@@ -56,6 +59,25 @@ USER_EMAIL = setting("USER_EMAIL", "user@ri.local")
 USER_PASSWORD = setting("USER_PASSWORD")
 USER_NAME = setting("USER_NAME", "User")
 
-# Upstash Redis (the Vercel Marketplace adds KV_REST_API_*, the Upstash console gives UPSTASH_REDIS_REST_*)
-REDIS_URL = setting("KV_REST_API_URL") or setting("UPSTASH_REDIS_REST_URL")
-REDIS_TOKEN = setting("KV_REST_API_TOKEN") or setting("UPSTASH_REDIS_REST_TOKEN")
+def _prefixed_setting(suffix):
+    """Find any env var ending with _<suffix> (e.g. TG_KV_REST_API_URL from Vercel Marketplace)."""
+    for source in (os.environ, _ENV_FILE):
+        for key, value in source.items():
+            if key.endswith(f"_{suffix}") and value:
+                return value
+    return None
+
+
+# Upstash Redis (supports KV_REST_API_*, UPSTASH_REDIS_REST_*, TG_KV_REST_API_*, or any *_KV_REST_API_*)
+REDIS_URL = (
+    setting("KV_REST_API_URL")
+    or setting("UPSTASH_REDIS_REST_URL")
+    or setting("TG_KV_REST_API_URL")
+    or _prefixed_setting("KV_REST_API_URL")
+)
+REDIS_TOKEN = (
+    setting("KV_REST_API_TOKEN")
+    or setting("UPSTASH_REDIS_REST_TOKEN")
+    or setting("TG_KV_REST_API_TOKEN")
+    or _prefixed_setting("KV_REST_API_TOKEN")
+)
